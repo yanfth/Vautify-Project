@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vaultify - Login</title>
+    <style>
+        /* CSS singkat untuk tampilan */
+        body { font-family: 'Segoe UI', sans-serif; background: #1a1a1a; color: white; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+        .form-box { background: #2a2a2a; padding: 40px; border-radius: 15px; width: 100%; max-width: 400px; text-align: center; }
+        .form-group { margin-bottom: 20px; text-align: left; }
+        input { width: 100%; padding: 12px; margin-top: 5px; background: #1a1a1a; border: 1px solid #444; color: white; border-radius: 8px; box-sizing: border-box; }
+        .submit-btn { width: 100%; padding: 14px; background: #f5f5f5; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; margin-top: 20px; }
+        .alert { padding: 12px; margin-bottom: 20px; border-radius: 8px; font-size: 14px; display: none; }
+        .alert-error { background: #ef4444; color: white; }
+        .alert-success { background: #10b981; color: white; }
+        .hidden { display: none; }
+        a { color: #10b981; cursor: pointer; text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <div class="form-box" id="loginForm">
+        <h1>Vaultify</h1>
+        <div id="loginAlert" class="alert alert-error"></div>
+        <h2>Login</h2>
+        <div class="form-group">
+            <label>Username</label>
+            <input type="text" id="loginUsername" placeholder="Masukkan username">
+        </div>
+        <div class="form-group">
+            <label>Password</label>
+            <input type="password" id="loginPassword" placeholder="Masukkan password">
+        </div>
+        <button class="submit-btn" onclick="handleLogin()">Login</button>
+        <p>Belum punya akun? <a onclick="toggleForm()">Registrasi</a></p>
+    </div>
+
+    <div class="form-box hidden" id="registerForm">
+        <h1>Vaultify</h1>
+        <div id="registerAlert" class="alert"></div>
+        <h2>Registrasi</h2>
+        <div class="form-group">
+            <label>Username</label>
+            <input type="text" id="regUsername" placeholder="Username">
+        </div>
+        <div class="form-group">
+            <label>Email</label>
+            <input type="email" id="regEmail" placeholder="Email">
+        </div>
+        <div class="form-group">
+            <label>Password</label>
+            <input type="password" id="regPassword" placeholder="Minimal 6 karakter">
+        </div>
+        <button class="submit-btn" onclick="handleRegister()">Daftar</button>
+        <p>Sudah punya akun? <a onclick="toggleForm()">Login</a></p>
+    </div>
+
+    <script>
+        // PERBAIKAN URL: Mengarah ke folder api/ yang ada di luar folder Section
+        const API_URL = '../api'; 
+
+        function toggleForm() {
+            document.getElementById('loginForm').classList.toggle('hidden');
+            document.getElementById('registerForm').classList.toggle('hidden');
+        }
+
+        function showAlert(id, msg, type) {
+            const el = document.getElementById(id);
+            el.textContent = msg;
+            el.className = `alert alert-${type}`;
+            el.style.display = 'block';
+        }
+
+        async function handleLogin() {
+    const username = document.getElementById('loginUsername').value;
+    const password = document.getElementById('loginPassword').value;
+
+    // Pastikan path ini benar: ../ keluar dari folder Section, lalu masuk ke folder api
+    const API_URL = '../api/login.php'; 
+
+    try {
+        const response = await fetch(API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, password })
+        });
+
+        // Cek jika file PHP ditemukan (Status 200 OK)
+        if (!response.ok) {
+            throw new Error('File PHP tidak ditemukan atau Server Error');
+        }
+
+        const data = await response.json();
+        if (data.success) {
+            localStorage.setItem('vaultifyUser', JSON.stringify(data.user));
+            window.location.href = 'profile.html';
+        } else {
+            showAlert('loginAlert', data.message, 'error');
+        }
+    } catch (error) {
+        console.error("Error Detail:", error);
+        showAlert('loginAlert', 'Gagal terhubung ke server PHP! Pastikan file api/login.php ada.', 'error');
+    }
+}
+
+        async function handleRegister() {
+            const username = document.getElementById('regUsername').value;
+            const email = document.getElementById('regEmail').value;
+            const password = document.getElementById('regPassword').value;
+
+            try {
+                // Menghubungi register.php
+                const response = await fetch(`${API_URL}/register.php`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, email, password })
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    showAlert('registerAlert', 'Berhasil! Silakan Login.', 'success');
+                    setTimeout(toggleForm, 2000);
+                } else {
+                    showAlert('registerAlert', data.message, 'error');
+                }
+            } catch (error) {
+                showAlert('registerAlert', 'Gagal terhubung ke server!', 'error');
+            }
+        }
+    </script>
+</body>
+</html>

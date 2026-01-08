@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="../css/Note.css">
+    <meta name="theme-color" content="#000000">
+    <title>Vaultify - Note</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* CSS Tambahan untuk Dropdown agar rapi */
+        .sort-menu-container { position: relative; display: inline-block; }
+        .sort-dropdown {
+            position: absolute; top: 100%; right: 0;
+            background: #2a2a2a; border: 1px solid #444;
+            border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            min-width: 180px; display: none; z-index: 1001; margin-top: 10px;
+        }
+        .sort-dropdown.active { display: block; }
+        .sort-item { padding: 12px 16px; font-size: 0.9rem; color: #ddd; cursor: pointer; }
+        .sort-item:hover { background: #3a3a3a; color: #fff; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="sidebar">
+            <button class="menu-toggle"></button>
+            <a href="Note.html" class="menu-item active" data-page="note">
+                <svg viewBox="0 0 24 24"><path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1c-1.3 0-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm2 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
+            </a>
+            <a href="Goals.html" class="menu-item" data-page="goals">
+                <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+            </a>
+            <a href="passwordManager.html" class="menu-item" data-page="password">
+                <svg viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+            </a>
+            <a href="profile.html" class="menu-item" data-page="profile">
+                <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+            </a>
+        </div>
+
+        <div class="main-content">
+            <div class="header"><h1>Vaultify</h1></div>
+            <div class="note-header">
+                <div class="note-title"><span>Note</span></div>
+                <div class="note-actions">
+                    <button class="action-btn" id="addNoteBtn">+</button>
+                    <div class="sort-menu-container">
+                        <button class="action-btn" id="sortBtn">☰</button>
+                        <div class="sort-dropdown" id="sortDropdown">
+                            <div class="sort-item" data-sort="newest">Note Terbaru - Lama</div>
+                            <div class="sort-item" data-sort="oldest">Note Lama - Baru</div>
+                            <div class="sort-item" data-sort="az">Alfabet (A - Z)</div>
+                            <div class="sort-item" data-sort="za">Alfabet (Z - A)</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="notes-grid" id="notesGrid"></div>
+        </div>
+    </div>
+
+    <div class="popup-overlay" id="viewPopupOverlay">
+        <div class="popup-content">
+            <div class="popup-header">
+                <h2>Note Detail</h2>
+                <button class="close-btn" id="closeViewPopup">×</button>
+            </div>
+            <div class="view-note-content">
+                <div class="view-note-date" id="viewNoteDate"></div>
+                <h3 class="view-note-title" id="viewNoteTitle"></h3>
+                <div class="view-note-text" id="viewNoteText"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="popup-overlay" id="popupOverlay">
+        <div class="popup-content">
+            <div class="popup-header">
+                <h2>Note Add & edit</h2>
+                <button class="close-btn" id="closePopup">×</button>
+            </div>
+            <form class="note-form" id="noteForm">
+                <div class="form-group">
+                    <label for="noteTitle">Note Title</label>
+                    <input type="text" id="noteTitle" required>
+                </div>
+                <div class="form-group">
+                    <label for="noteContent">Content</label>
+                    <textarea id="noteContent" required></textarea>
+                </div>
+                <button type="submit" class="save-btn">Save Note</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+    // 1. Deklarasi data user CUKUP SEKALI di paling atas
+    const userData = JSON.parse(localStorage.getItem("vaultifyUser"));
+    const API_PATH = '../api/notes';
+
+    if (!userData || !userData.id) {
+        window.location.href = 'login.html';
+    }
+
+    // 2. Element Selector
+    const addNoteBtn = document.getElementById('addNoteBtn');
+    const popupOverlay = document.getElementById('popupOverlay');
+    const viewPopupOverlay = document.getElementById('viewPopupOverlay');
+    const noteForm = document.getElementById('noteForm');
+    const notesGrid = document.getElementById('notesGrid');
+    const sortBtn = document.getElementById('sortBtn');
+    const sortDropdown = document.getElementById('sortDropdown');
+
+    let currentNoteId = null;
+
+    // 3. Fungsi Ambil Data (Sesuai ID User yang login)
+    async function fetchNotes() {
+    try {
+        // Menggunakan currentUserId yang diambil dari localStorage
+        const response = await fetch(`${API_PATH}/read.php?user_id=${userData.id}`);
+        const text = await response.text(); // Ambil teks mentah dulu untuk pengecekan
+        
+        console.log("Respon Mentah dari PHP:", text);
+        
+        const data = JSON.parse(text); // Ubah manual ke JSON
+        
+        if (data.success) {
+            renderNotes(data.notes || []);
+        } else {
+            console.error("Gagal membaca data:", data.message);
+        }
+    } catch (err) { 
+        console.error("Fatal Error Fetch:", err); 
+        notesGrid.innerHTML = '<p style="color:red; text-align:center; grid-column: 1/-1;">Kesalahan teknis saat memuat data.</p>';
+    }
+}
+
+function renderNotes(notes) {
+    notesGrid.innerHTML = '';
+    
+    // Jika data dari database memang kosong
+    if (!notes || notes.length === 0) {
+        notesGrid.innerHTML = '<p style="color:#888; text-align:center; grid-column: 1/-1; margin-top:20px;">Belum ada catatan tersimpan.</p>';
+        return;
+    }
+
+    notes.forEach(note => {
+        const card = document.createElement('div');
+        card.className = 'note-card';
+        card.innerHTML = `
+            <div class="note-card-content">
+                <div class="note-date">${new Date(note.created_at).toLocaleDateString('id-ID')}</div>
+                <h3 class="note-card-title">${note.title || 'Tanpa Judul'}</h3>
+                <p class="note-card-preview">${note.content ? note.content.substring(0, 80) : ''}...</p>
+                <div class="note-card-footer">
+                    <div class="note-menu" onclick="event.stopPropagation(); toggleDropdown(this)">
+                        ⋮
+                        <div class="note-menu-dropdown">
+                            <div class="note-menu-item" onclick="prepareEdit('${note.id}', '${(note.title || "").replace(/'/g, "\\'")}', \`${note.content || ""}\`)">Edit</div>
+                            <div class="note-menu-item delete" onclick="deleteNote('${note.id}')">Delete</div>
+                        </div>
+                    </div>
+                </div>
+            </div>`;
+        card.onclick = () => viewNoteDetail(note);
+        notesGrid.appendChild(card);
+    });
+}
+
+    // 4. Logika Simpan (CRUD)
+    noteForm.onsubmit = async (e) => {
+        e.preventDefault();
+        const title = document.getElementById('noteTitle').value;
+        const content = document.getElementById('noteContent').value;
+        
+        const endpoint = currentNoteId ? 'update.php' : 'create.php';
+        // Selalu sertakan user_id saat membuat data baru agar tidak nyasar ke akun lain
+        const payload = currentNoteId 
+            ? { id: currentNoteId, title, content } 
+            : { user_id: userData.id, title, content };
+
+        try {
+            const res = await fetch(`${API_PATH}/${endpoint}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const result = await res.json();
+            if (result.success) { 
+                closePopups(); 
+                fetchNotes(); 
+            }
+        } catch (err) { console.error("Simpan gagal:", err); }
+    };
+
+    // Helper UI lainnya
+    function toggleDropdown(el) {
+        document.querySelectorAll('.note-menu-dropdown').forEach(d => d.classList.remove('active'));
+        el.querySelector('.note-menu-dropdown').classList.toggle('active');
+    }
+
+    function viewNoteDetail(note) {
+        document.getElementById('viewNoteDate').textContent = new Date(note.created_at).toLocaleDateString('id-ID');
+        document.getElementById('viewNoteTitle').textContent = note.title;
+        document.getElementById('viewNoteText').textContent = note.content;
+        viewPopupOverlay.classList.add('active');
+    }
+
+    function prepareEdit(id, title, content) {
+        currentNoteId = id;
+        document.getElementById('noteTitle').value = title;
+        document.getElementById('noteContent').value = content;
+        popupOverlay.classList.add('active');
+    }
+
+    function closePopups() {
+        popupOverlay.classList.remove('active');
+        viewPopupOverlay.classList.remove('active');
+        currentNoteId = null;
+        noteForm.reset();
+    }
+
+    addNoteBtn.onclick = () => popupOverlay.classList.add('active');
+    document.getElementById('closePopup').onclick = closePopups;
+    document.getElementById('closeViewPopup').onclick = closePopups;
+    
+    // Jalankan pertama kali
+    fetchNotes();
+</script>
+</body>
+</html>

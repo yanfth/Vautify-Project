@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="../css/Goals.css">
+    <title>Vaultify - Goals</title>
+</head>
+<body>
+    <div class="container">
+        <div class="sidebar">
+            <button class="menu-toggle"></button>
+            <a href="Note.html" class="menu-item"><svg viewBox="0 0 24 24"><path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1c-1.3 0-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm2 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg></a>
+            <a href="Goals.html" class="menu-item active"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg></a>
+            <a href="passwordManager.html" class="menu-item"><svg viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg></a>
+            <a href="profile.html" class="menu-item"><svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg></a>
+        </div>
+
+        <main class="main-content">
+            <header class="header"><h1>Vaultify</h1></header>
+            <section class="goals-section">
+                <div class="goals-header">
+                    <h2>Goals</h2>
+                    <div class="goals-actions">
+                        <button class="action-btn" id="addGoalBtn">+</button>
+                        <button class="action-btn">☰</button>
+                        <button class="action-btn" id="toggleBalanceBtn">👁</button>
+                    </div>
+                </div>
+                <div class="total-balance">
+                    <h3>Total balance</h3>
+                    <div class="amount" id="totalBalance">Rp. 0,00</div>
+                </div>
+                <div class="goals-list" id="goalsList"></div>
+            </section>
+        </main>
+    </div>
+
+    <div class="popup-overlay" id="goalPopup">
+        <div class="popup-content">
+            <div class="popup-header">
+                <h2 id="popupTitle">Add New Goal</h2>
+                <button class="close-btn" id="closePopupBtn">×</button>
+            </div>
+            <form class="goal-form" id="goalForm">
+                <input type="hidden" id="editingGoalId">
+                <div class="form-group">
+                    <label>Goal Name</label>
+                    <input type="text" id="goalName" placeholder="Enter goal name" required>
+                </div>
+                <div class="form-group">
+                    <label>Current Amount</label>
+                    <input type="text" id="currentAmount" placeholder="0" oninput="formatRupiah(this)" required>
+                </div>
+                <div class="form-group">
+                    <label>Target Amount</label>
+                    <input type="text" id="targetAmount" placeholder="0" oninput="formatRupiah(this)" required>
+                </div>
+                <div class="form-group">
+                    <label>Icon (emoji)</label>
+                    <input type="text" id="goalIcon" placeholder="🎯" maxlength="2">
+                </div>
+                <button type="submit" class="save-btn">Save Goal</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '../api/goals';
+        
+        // 1. SISTEM PROTEKSI & SINKRONISASI AKUN
+        const userData = JSON.parse(localStorage.getItem("vaultifyUser"));
+        if (!userData || !userData.id) {
+            window.location.href = 'login.html'; // Paksa login jika tidak ada data user
+        }
+        const currentUserId = userData.id;
+
+        const goalsList = document.getElementById('goalsList');
+        const goalPopup = document.getElementById('goalPopup');
+        const goalForm = document.getElementById('goalForm');
+        let isBalanceHidden = false;
+        let goalsData = [];
+
+        // --- FUNGSI FORMATTING ---
+        function formatRupiah(element) {
+            let value = element.value.replace(/[^,\d]/g, "").toString();
+            let split = value.split(",");
+            let sisa = split[0].length % 3;
+            let rupiah = split[0].substr(0, sisa);
+            let ribuan = split[0].substr(sisa).match(/\d{3}/gi);
+            if (ribuan) {
+                let separator = sisa ? "." : "";
+                rupiah += separator + ribuan.join(".");
+            }
+            element.value = split[1] != undefined ? rupiah + "," + split[1] : rupiah;
+        }
+
+        const cleanNumber = (val) => val.toString().replace(/\./g, '').replace(/,/g, '');
+
+        // --- 2. LOAD DATA (Hanya milik user yang login) ---
+        async function loadGoals() {
+            try {
+                const res = await fetch(`${API_BASE}/get.php?user_id=${currentUserId}`);
+                const data = await res.json();
+                if (data.success) {
+                    goalsData = data.goals;
+                    renderGoals(goalsData);
+                    calculateTotalBalance(goalsData);
+                }
+            } catch (err) { console.error("Gagal load data:", err); }
+        }
+
+        function renderGoals(goals) {
+            goalsList.innerHTML = '';
+            goals.forEach((goal, index) => {
+                const current = parseFloat(goal.current_amount);
+                const target = parseFloat(goal.target_amount);
+                const progress = Math.min((current / target) * 100, 100);
+                
+                const card = document.createElement('div');
+                card.className = 'goal-card';
+                card.style = "background:#2a2a2a; padding:20px; border-radius:12px; margin-bottom:15px; cursor:pointer; position:relative;";
+                card.onclick = () => prepareEdit(index);
+                
+                card.innerHTML = `
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <div style="display:flex; align-items:center; gap:15px;">
+                            <span style="font-size:24px;">${goal.icon || '🎯'}</span>
+                            <div>
+                                <h4 style="margin:0; color:#fff;">${goal.goal_name}</h4>
+                                <p style="margin:0; font-size:12px; color:#888;">Rp. ${current.toLocaleString('id-ID')} / Rp. ${target.toLocaleString('id-ID')}</p>
+                            </div>
+                        </div>
+                        <button onclick="event.stopPropagation(); deleteGoal(${goal.id})" style="background:none; border:none; cursor:pointer; font-size:18px; color:#ff4444;">🗑️</button>
+                    </div>
+                    <div style="width:100%; height:8px; background:#1a1a1a; border-radius:4px; margin-top:10px; overflow:hidden;">
+                        <div style="width:${progress}%; height:100%; background:#10b981;"></div>
+                    </div>
+                `;
+                goalsList.appendChild(card);
+            });
+        }
+
+        function calculateTotalBalance(goals) {
+            const total = goals.reduce((sum, g) => sum + parseFloat(g.current_amount), 0);
+            document.getElementById('totalBalance').innerText = isBalanceHidden ? "Rp. ••••••" : `Rp. ${total.toLocaleString('id-ID')},00`;
+        }
+
+        function prepareEdit(index) {
+            const goal = goalsData[index];
+            document.getElementById('popupTitle').innerText = "Update Goal";
+            document.getElementById('editingGoalId').value = goal.id;
+            document.getElementById('goalName').value = goal.goal_name;
+            
+            const currentInput = document.getElementById('currentAmount');
+            const targetInput = document.getElementById('targetAmount');
+            currentInput.value = goal.current_amount;
+            targetInput.value = goal.target_amount;
+            formatRupiah(currentInput);
+            formatRupiah(targetInput);
+            
+            document.getElementById('goalIcon').value = goal.icon;
+            goalPopup.classList.add('active');
+        }
+
+        // --- 3. SIMPAN DATA (Selalu menyertakan currentUserId) ---
+        goalForm.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const goalId = document.getElementById('editingGoalId').value;
+            const payload = {
+                user_id: currentUserId, // Menggunakan ID user yang login
+                goal_name: document.getElementById('goalName').value,
+                current_amount: cleanNumber(document.getElementById('currentAmount').value),
+                target_amount: cleanNumber(document.getElementById('targetAmount').value),
+                icon: document.getElementById('goalIcon').value || '🎯'
+            };
+
+            const endpoint = goalId ? 'update.php' : 'create.php';
+            if (goalId) payload.id = goalId;
+
+            try {
+                const res = await fetch(`${API_BASE}/${endpoint}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await res.json();
+                if (result.success) {
+                    goalPopup.classList.remove('active');
+                    goalForm.reset();
+                    loadGoals();
+                } else {
+                    alert("Gagal menyimpan: " + result.message);
+                }
+            } catch (err) {
+                console.error("Detail Error:", err);
+                alert("Terjadi kesalahan teknis.");
+            }
+        });
+
+        document.getElementById('addGoalBtn').onclick = () => {
+            document.getElementById('popupTitle').innerText = "Add New Goal";
+            document.getElementById('editingGoalId').value = "";
+            goalForm.reset();
+            goalPopup.classList.add('active');
+        };
+        
+        document.getElementById('closePopupBtn').onclick = () => goalPopup.classList.remove('active');
+        
+        document.getElementById('toggleBalanceBtn').onclick = function() {
+            isBalanceHidden = !isBalanceHidden;
+            this.innerText = isBalanceHidden ? "🔒" : "👁";
+            calculateTotalBalance(goalsData);
+        };
+
+        window.deleteGoal = async function(id) {
+            if (!confirm('Hapus target ini?')) return;
+            await fetch(`${API_BASE}/delete.php`, {
+                method: 'POST',
+                body: JSON.stringify({ id: id })
+            });
+            loadGoals();
+        };
+
+        loadGoals();
+    </script>
+</body>
+</html>
