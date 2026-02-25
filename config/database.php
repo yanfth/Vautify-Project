@@ -2,8 +2,8 @@
 // config/database.php
 $host = "localhost";
 $user = "root";
-$pass = ""; // Kosongkan jika pakai XAMPP default
-$db   = "vaultify_db";
+$pass = ""; // Kosongkan jika menggunakan XAMPP default
+$db   = "vaultify_db"; // Pastikan nama database ini ada di phpMyAdmin Anda
 
 $conn = mysqli_connect($host, $user, $pass, $db);
 
